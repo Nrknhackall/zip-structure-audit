@@ -18,6 +18,11 @@ class ZipAuditTests(unittest.TestCase):
   self.make([("invoice.txt:secret",b"x"),("nested/item.txt:$DATA",b"y"),("regular.txt",b"z")]); r=audit(self.path)
   self.assertIn("alternate_data_stream",r["entries"][0]["findings"]); self.assertIn("alternate_data_stream",r["entries"][1]["findings"])
   self.assertNotIn("alternate_data_stream",r["entries"][2]["findings"])
+ def test_windows_reserved_names_and_trailing_dot_or_space(self):
+  self.make([("NUL.txt",b"x"),("nested/COM1.log",b"y"),("superscript/COM¹.txt",b"z"),("report.txt.",b"a"),("report.txt ",b"b"),("ordinary.txt",b"c")]); r=audit(self.path)
+  for index in (0,1,2): self.assertIn("windows_reserved_name",r["entries"][index]["findings"])
+  for index in (3,4): self.assertIn("windows_trailing_dot_or_space",r["entries"][index]["findings"])
+  self.assertEqual(r["entries"][5]["findings"],[])
  def test_duplicate_name_and_case_collision(self):
   with zipfile.ZipFile(self.path,"w",compression=zipfile.ZIP_DEFLATED) as z:
    z.writestr("A.txt",b"1"); z.writestr("a.txt",b"2"); z.writestr("A.txt",b"3")

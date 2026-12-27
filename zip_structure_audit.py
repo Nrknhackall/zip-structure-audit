@@ -4,11 +4,16 @@ import argparse,json,math,re,stat,sys,unicodedata,zipfile
 from pathlib import Path,PurePosixPath
 from typing import Any
 
+_WINDOWS_RESERVED_NAMES = {"con", "prn", "aux", "nul", *(f"com{number}" for number in "123456789¹²³"), *(f"lpt{number}" for number in "123456789¹²³")}
+
 def _path_findings(name:str)->list[str]:
     normalized=name.replace("\\","/")
     findings=[]
     if normalized.startswith("/") or normalized.startswith("//") or re.match(r"^[A-Za-z]:",normalized): findings.append("absolute_path")
     if ":" in re.sub(r"^[A-Za-z]:", "", normalized): findings.append("alternate_data_stream")
+    components=[part for part in normalized.split("/") if part]
+    if any(part.endswith((".", " ")) for part in components): findings.append("windows_trailing_dot_or_space")
+    if any(part.split(".",1)[0].casefold() in _WINDOWS_RESERVED_NAMES for part in components): findings.append("windows_reserved_name")
     if any(part==".." for part in normalized.split("/")): findings.append("parent_traversal")
     return findings
 
