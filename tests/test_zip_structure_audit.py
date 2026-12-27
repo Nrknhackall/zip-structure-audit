@@ -18,6 +18,9 @@ class ZipAuditTests(unittest.TestCase):
   with zipfile.ZipFile(self.path,"w",compression=zipfile.ZIP_DEFLATED) as z:
    z.writestr("A.txt",b"1"); z.writestr("a.txt",b"2"); z.writestr("A.txt",b"3")
   r=audit(self.path); self.assertIn("case_collision",r["entries"][1]["findings"]); self.assertIn("duplicate_name",r["entries"][2]["findings"])
+ def test_unicode_normalization_collision(self):
+  self.make([("caf\u00e9.txt",b"composed"),("cafe\u0301.txt",b"decomposed")]); r=audit(self.path)
+  self.assertIn("unicode_normalization_collision",r["entries"][1]["findings"])
  def test_symlink_metadata(self):
   info=zipfile.ZipInfo("link"); info.create_system=3; info.external_attr=(stat.S_IFLNK|0o777)<<16
   with zipfile.ZipFile(self.path,"w",compression=zipfile.ZIP_DEFLATED) as z: z.writestr(info,"target")

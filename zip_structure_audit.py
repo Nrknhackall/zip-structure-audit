@@ -1,6 +1,6 @@
 """Inspect ZIP central-directory metadata without extracting archive members."""
 from __future__ import annotations
-import argparse,json,math,re,stat,sys,zipfile
+import argparse,json,math,re,stat,sys,unicodedata,zipfile
 from pathlib import Path,PurePosixPath
 from typing import Any
 
@@ -16,7 +16,7 @@ def audit(path:str|Path,*,max_entries:int=10000,max_expanded_bytes:int=512*1024*
     if max_entries<1 or max_expanded_bytes<0 or not math.isfinite(max_ratio) or max_ratio<=0 or output_limit<1: raise ValueError("limits must be positive and finite (expanded bytes may be zero)")
     with zipfile.ZipFile(archive,"r") as zf:
         infos=zf.infolist()
-    entries=[]; global_findings=[]; seen_exact=set(); seen_folded={}
+    entries=[]; global_findings=[]; seen_exact=set(); seen_folded={}; seen_normalized={}
     for info in infos:
         findings=_path_findings(info.filename)
         normalized=info.filename.replace("\\","/")
@@ -25,6 +25,9 @@ def audit(path:str|Path,*,max_entries:int=10000,max_expanded_bytes:int=512*1024*
         folded=normalized.casefold()
         if folded in seen_folded and normalized!=seen_folded[folded]: findings.append("case_collision")
         else: seen_folded.setdefault(folded,normalized)
+        normalization_key=unicodedata.normalize("NFC",normalized)
+        if normalization_key in seen_normalized and normalized!=seen_normalized[normalization_key]: findings.append("unicode_normalization_collision")
+        else: seen_normalized.setdefault(normalization_key,normalized)
         mode=(info.external_attr>>16)&0xffff
         if info.create_system==3 and stat.S_ISLNK(mode): findings.append("symlink")
         if info.flag_bits&1: findings.append("encrypted")
