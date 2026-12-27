@@ -8,6 +8,7 @@ def _path_findings(name:str)->list[str]:
     normalized=name.replace("\\","/")
     findings=[]
     if normalized.startswith("/") or normalized.startswith("//") or re.match(r"^[A-Za-z]:",normalized): findings.append("absolute_path")
+    if ":" in re.sub(r"^[A-Za-z]:", "", normalized): findings.append("alternate_data_stream")
     if any(part==".." for part in normalized.split("/")): findings.append("parent_traversal")
     return findings
 

@@ -1,6 +1,6 @@
 # zip-structure-audit
 
-Review ZIP central-directory metadata without extracting files. It flags parent-traversal and absolute paths, duplicate names, case-only and Unicode-normalization name collisions, Unix symlink entries, encrypted entries, configurable expanded-size and compression-ratio limits, and large entry counts.
+Review ZIP central-directory metadata without extracting files. It flags parent-traversal and absolute paths, Windows alternate data stream names, duplicate names, case-only and Unicode-normalized name collisions, Unix symlink entries, encrypted entries, configurable expanded-size and compression-ratio limits, and large entry counts.
 
 ```powershell
 py .\zip_structure_audit.py C:\downloads\package.zip
