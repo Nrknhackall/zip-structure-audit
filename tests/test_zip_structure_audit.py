@@ -37,6 +37,8 @@ class ZipAuditTests(unittest.TestCase):
   self.make([])
   with self.assertRaises(ValueError): audit(self.path,max_entries=0)
   with self.assertRaises(ValueError): audit(self.path,max_ratio=0)
+  with self.assertRaises(ValueError): audit(self.path,max_ratio=float("nan"))
+  with self.assertRaises(ValueError): audit(self.path,max_ratio=float("inf"))
  def test_corrupt_archive(self):
   self.path.write_bytes(b"not zip")
   with self.assertRaises(zipfile.BadZipFile): audit(self.path)

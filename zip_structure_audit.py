@@ -1,6 +1,6 @@
 """Inspect ZIP central-directory metadata without extracting archive members."""
 from __future__ import annotations
-import argparse,json,re,stat,sys,zipfile
+import argparse,json,math,re,stat,sys,zipfile
 from pathlib import Path,PurePosixPath
 from typing import Any
 
@@ -13,7 +13,7 @@ def _path_findings(name:str)->list[str]:
 
 def audit(path:str|Path,*,max_entries:int=10000,max_expanded_bytes:int=512*1024*1024,max_ratio:float=1000.0,output_limit:int=1000)->dict[str,Any]:
     archive=Path(path)
-    if max_entries<1 or max_expanded_bytes<0 or max_ratio<=0 or output_limit<1: raise ValueError("limits must be positive (expanded bytes may be zero)")
+    if max_entries<1 or max_expanded_bytes<0 or not math.isfinite(max_ratio) or max_ratio<=0 or output_limit<1: raise ValueError("limits must be positive and finite (expanded bytes may be zero)")
     with zipfile.ZipFile(archive,"r") as zf:
         infos=zf.infolist()
     entries=[]; global_findings=[]; seen_exact=set(); seen_folded={}
