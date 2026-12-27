@@ -14,6 +14,10 @@ class ZipAuditTests(unittest.TestCase):
  def test_parent_and_absolute_path(self):
   self.make([("../escape.txt",b"x"),("C:\\outside.txt",b"y"),("/rooted.txt",b"z")]); r=audit(self.path)
   self.assertIn("parent_traversal",r["entries"][0]["findings"]); self.assertIn("absolute_path",r["entries"][1]["findings"]); self.assertIn("absolute_path",r["entries"][2]["findings"])
+ def test_windows_alternate_data_stream_names(self):
+  self.make([("invoice.txt:secret",b"x"),("nested/item.txt:$DATA",b"y"),("regular.txt",b"z")]); r=audit(self.path)
+  self.assertIn("alternate_data_stream",r["entries"][0]["findings"]); self.assertIn("alternate_data_stream",r["entries"][1]["findings"])
+  self.assertNotIn("alternate_data_stream",r["entries"][2]["findings"])
  def test_duplicate_name_and_case_collision(self):
   with zipfile.ZipFile(self.path,"w",compression=zipfile.ZIP_DEFLATED) as z:
    z.writestr("A.txt",b"1"); z.writestr("a.txt",b"2"); z.writestr("A.txt",b"3")
