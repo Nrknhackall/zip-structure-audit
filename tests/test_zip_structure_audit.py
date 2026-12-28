@@ -37,6 +37,13 @@ class ZipAuditTests(unittest.TestCase):
  def test_entry_size_and_compression_ratio_limits(self):
   self.make([("large.bin",b"a"*10000)]); r=audit(self.path,max_expanded_bytes=100,max_ratio=2)
   self.assertIn("entry_size_limit",r["entries"][0]["findings"]); self.assertIn("compression_ratio_limit",r["entries"][0]["findings"])
+ def test_total_expanded_size_limit_is_independent_of_entry_limit(self):
+  self.make([("a.bin",b"a"*80),("b.bin",b"b"*80)])
+  r=audit(self.path,max_expanded_bytes=100,max_total_expanded_bytes=100)
+  self.assertEqual(r["expanded_bytes_total"],160)
+  self.assertEqual(r["entries_with_findings"],0)
+  self.assertIn("total_expanded_size_limit",r["global_findings"])
+  self.assertEqual(r["limits"]["max_total_expanded_bytes"],100)
  def test_encrypted_flag(self):
   self.make([("secret.bin",b"data")]); data=bytearray(self.path.read_bytes())
   local=data.find(b"PK\x03\x04"); central=data.find(b"PK\x01\x02")
@@ -51,6 +58,7 @@ class ZipAuditTests(unittest.TestCase):
   with self.assertRaises(ValueError): audit(self.path,max_ratio=0)
   with self.assertRaises(ValueError): audit(self.path,max_ratio=float("nan"))
   with self.assertRaises(ValueError): audit(self.path,max_ratio=float("inf"))
+  with self.assertRaises(ValueError): audit(self.path,max_total_expanded_bytes=-1)
  def test_corrupt_archive(self):
   self.path.write_bytes(b"not zip")
   with self.assertRaises(zipfile.BadZipFile): audit(self.path)
@@ -63,3 +71,8 @@ class ZipAuditTests(unittest.TestCase):
  def test_cli_clean_success(self):
   self.make([("safe.txt",b"ok")]); script=str(Path(__file__).resolve().parents[1]/"zip_structure_audit.py")
   p=subprocess.run([sys.executable,script,str(self.path)],capture_output=True,text=True,encoding="utf-8"); self.assertEqual(p.returncode,0,p.stderr)
+ def test_cli_total_expanded_limit_json(self):
+  self.make([("a.bin",b"a"*80),("b.bin",b"b"*80)]); script=str(Path(__file__).resolve().parents[1]/"zip_structure_audit.py")
+  p=subprocess.run([sys.executable,script,str(self.path),"--max-total-expanded-bytes","100","--format","json"],capture_output=True,text=True,encoding="utf-8")
+  self.assertEqual(p.returncode,1,p.stderr); report=json.loads(p.stdout)
+  self.assertEqual(report["expanded_bytes_total"],160); self.assertIn("total_expanded_size_limit",report["global_findings"])
